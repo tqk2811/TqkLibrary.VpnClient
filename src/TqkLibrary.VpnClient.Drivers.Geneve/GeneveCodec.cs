@@ -90,6 +90,8 @@ namespace TqkLibrary.VpnClient.Drivers.Geneve
                 return false;                            // too short to hold a Geneve base header
             if ((datagram[0] >> 6) != 0)
                 return false;                            // unknown version — drop (RFC 8926 §3.1)
+            if ((datagram[1] & 0x80) != 0)
+                return false;                            // O bit: control/OAM, never delivered as tenant data (RFC 8926 §3.4)
 
             int optionsLength = (datagram[0] & 0x3F) * OptionLengthUnit;
             int payloadOffset = BaseHeaderLength + optionsLength;

@@ -42,9 +42,3 @@
 - Vì sao: RFC 2003/4213 quy định proto 4 chở IPv4, proto 41 chở IPv6. Sửa: truyền version mong đợi vào channel và drop gói lệch version ở cả hai chiều.
 - Ngày ghi: 2026-11-30
 
-### [Thấp] Geneve: không bỏ gói OAM (bit O)
-
-- Vấn đề: `TryDecodeGeneve` không kiểm bit O (byte 1, 0x80), nên gói control/OAM bị giao như frame Ethernet dữ liệu.
-- Vị trí: `src/TqkLibrary.VpnClient.Drivers.Geneve/GeneveCodec.cs:44`
-- Vì sao: RFC 8926 §3.4 nói gói O = 1 là control và không được chuyển tiếp như dữ liệu tenant. VxlanGpe đã drop OAM, Geneve thì chưa. Sửa: `if ((datagram[1] & 0x80) != 0) return false;`.
-- Ngày ghi: 2026-11-30

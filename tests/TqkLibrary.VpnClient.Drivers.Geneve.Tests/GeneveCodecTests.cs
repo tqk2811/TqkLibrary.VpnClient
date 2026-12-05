@@ -92,6 +92,14 @@ namespace TqkLibrary.VpnClient.Drivers.Geneve.Tests
         }
 
         [Fact]
+        public void Decode_Rejects_OamPacket()
+        {
+            byte[] datagram = GeneveCodec.EncodeGeneve(0x000001, GeneveCodec.ProtocolTypeTransparentEthernet, new byte[14]);
+            datagram[1] |= 0x80;                       // O bit set: control message
+            Assert.False(GeneveCodec.TryDecodeGeneve(datagram, out _, out _, out _));
+        }
+
+        [Fact]
         public void Decode_AcceptsHeaderOnly_ReturnsEmptyPayload()
         {
             byte[] datagram = GeneveCodec.EncodeGeneve(0x00ABCD, GeneveCodec.ProtocolTypeTransparentEthernet, ReadOnlySpan<byte>.Empty);
