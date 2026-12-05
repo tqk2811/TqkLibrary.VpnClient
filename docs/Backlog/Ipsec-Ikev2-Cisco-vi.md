@@ -1,12 +1,5 @@
 # Backlog: Ipsec, Drivers.Ikev2, Drivers.CiscoIpsec
 
-### [Cao] EspSession.Protect tăng sequence không nguyên tử → trùng sequence, trùng nonce AES-GCM
-
-- Vấn đề: `uint sequence = checked(_sequence + 1); _sequence = sequence;` không khoá, không `Interlocked`. `EspDataPlane.ProtectOutbound` chỉ khoá để lấy `_esp`, rồi gọi `Protect` ngoài khoá. Với L2TP/IPsec, `IpsecL2tpTransport.SendAsync` được gọi từ cả kênh điều khiển L2TP (timer HELLO/retransmit) lẫn dữ liệu PPP, không có khoá chung, nên hai luồng có thể nhận cùng một sequence.
-- Vị trí: `src/TqkLibrary.VpnClient.Ipsec/Esp/EspSession.cs:56-61`; `src/TqkLibrary.VpnClient.Ipsec/Esp/EspDataPlane.cs:67-74`; `src/TqkLibrary.VpnClient.Ipsec/Esp/EspGcmSuite.cs:37-47`.
-- Vì sao: với `EspGcmSuite`, explicit IV = sequence, nên trùng sequence là dùng lại nonce GCM dưới cùng khoá (lộ keystream, giả mạo được tag). Với CBC thì peer coi gói thứ hai là replay và bỏ. Sửa: tăng bằng `Interlocked.Increment` trên trường long (kiểm overflow 2^32) hoặc khoá quanh Protect.
-- Ngày ghi: 2026-11-30
-
 ### [Cao] Rekey Quick Mode IKEv1 bỏ qua PreferTunnelMode → Cisco IPsec rekey đề xuất transport + L2TP/1701
 
 - Vấn đề: `BuildRekeyQuickMode1` luôn dùng `IkeV1Proposals.Phase2(...)` (transport) và ID UDP/1701, còn `BuildQuickMode1` thì chọn `Phase2Tunnel` + `QuickModeIdentity` khi `PreferTunnelMode`. `CiscoIpsecConnection` đặt `PreferTunnelMode = true` và có gọi `BuildRekeyQuickMode1` (`src/TqkLibrary.VpnClient.Drivers.CiscoIpsec/CiscoIpsecConnection.cs:387`).

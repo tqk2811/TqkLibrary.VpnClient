@@ -18,7 +18,7 @@ namespace TqkLibrary.VpnClient.Ipsec.Esp
         readonly EspCipherSuite _inbound;
         readonly AntiReplayWindow _replay = new();
         readonly ILogger _logger;
-        uint _sequence; // last sequence used outbound; first packet is 1 (RFC 4303 §3.3.3).
+        int _sequence; // last sequence used outbound (uint bit pattern, int for Interlocked); first packet is 1 (RFC 4303 §3.3.3).
 
         const string Layer = "esp";
 
@@ -50,13 +50,20 @@ namespace TqkLibrary.VpnClient.Ipsec.Esp
         /// rekey before it reaches 2^32 — past that <see cref="Protect"/> would overflow rather than wrap, which
         /// RFC 4303 §3.3.3 forbids without a fresh SA.
         /// </summary>
-        public uint OutboundSequence => _sequence;
+        public uint OutboundSequence => unchecked((uint)Volatile.Read(ref _sequence));
 
         /// <summary>Encrypts <paramref name="payload"/> into a new ESP packet, assigning the next sequence number.</summary>
         public byte[] Protect(ReadOnlySpan<byte> payload, byte nextHeader = EspConstants.NextHeaderUdp)
         {
-            uint sequence = checked(_sequence + 1);
-            _sequence = sequence;
+            // Protect may run concurrently (e.g. L2TP control timers and PPP data both send through the same SA), so
+            // the sequence must be claimed atomically: a duplicate sequence reuses the AES-GCM nonce under one key.
+            uint sequence;
+            while (true)
+            {
+                int current = Volatile.Read(ref _sequence);
+                sequence = checked(unchecked((uint)current) + 1u);
+                if (Interlocked.CompareExchange(ref _sequence, unchecked((int)sequence), current) == current) break;
+            }
             return _outbound.Protect(_outboundSpi, sequence, payload, nextHeader);
         }
 
