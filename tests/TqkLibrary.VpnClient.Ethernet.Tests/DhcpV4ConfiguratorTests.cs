@@ -104,6 +104,13 @@ namespace TqkLibrary.VpnClient.Ethernet.Tests
             Assert.Equal(0, DhcpV4Configurator.MaskToPrefix(IPAddress.Parse("0.0.0.0")));
         }
 
+        [Fact]
+        public void MaskToPrefix_NonContiguousMask_StopsAtFirstZeroBit()
+        {
+            Assert.Equal(8, DhcpV4Configurator.MaskToPrefix(IPAddress.Parse("255.0.255.0")));
+            Assert.Equal(16, DhcpV4Configurator.MaskToPrefix(IPAddress.Parse("255.255.0.255")));
+        }
+
         // ---- ConfigureAsync against a captured-channel server ----
 
         [Fact]

@@ -230,7 +230,8 @@ namespace TqkLibrary.VpnClient.Ethernet
             {
                 byte v = b;
                 while ((v & 0x80) != 0) { bits++; v <<= 1; }
-                if (v != 0) break;   // stop at the first zero bit (a contiguous mask)
+                // Stop at the first zero bit: a non-contiguous mask (e.g. 255.0.255.0) counts only its leading run.
+                if (b != 0xFF) break;
             }
             return bits;
         }

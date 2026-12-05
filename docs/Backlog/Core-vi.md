@@ -160,13 +160,6 @@
 - Vì sao: cancellation không được tôn trọng, và gói của luồng khác bị drop oan. Cách sửa: chờ kèm token, và khi owner cancel thì chuyển quyền owner thay vì complete null.
 - Ngày ghi: 2026-11-30
 
-### [Thấp] MaskToPrefix tính sai với mask không liên tục
-
-- Vấn đề: vòng lặp chỉ `break` khi byte còn bit 1 sau dãy bit 1 đầu tiên; byte 0x00 không làm dừng. Vì vậy `255.0.255.0` cho ra 16 thay vì 8 (lẽ ra nên từ chối mask này).
-- Vị trí: `src/TqkLibrary.VpnClient.Ethernet/DhcpV4Configurator.cs:226`
-- Vì sao: server cấu hình sai thì client nhận prefix sai và route on-link sai. Cách sửa: dừng hẳn ở bit 0 đầu tiên.
-- Ngày ghi: 2026-11-30
-
 ### [Thấp] NDISC trả lời NS cho địa chỉ đang tentative và không phát hiện DAD đồng thời
 
 - Vấn đề: trong lúc DAD, `HandleNeighborSolicitation` vẫn trả lời NS cho `_ip`. NS từ `::` của một node khác đang DAD cùng địa chỉ thì không bị coi là duplicate.
