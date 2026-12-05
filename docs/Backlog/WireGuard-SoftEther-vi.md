@@ -77,13 +77,6 @@
 - Vì sao: giảm hiệu quả obfuscation, cấu hình sai không bị bắt. Cách sửa: gửi junk trước mỗi initiation (không phải lần resend) và thêm trần trong `Validate`.
 - Ngày ghi: 2026-11-30
 
-### [Thấp] IpPrefix.TryParse dùng culture hiện hành cho độ dài prefix
-
-- Vấn đề: `int.TryParse(lengthPart, out prefixLength)` không truyền `NumberStyles`/`CultureInfo.InvariantCulture`. Nó chấp nhận khoảng trắng hoặc dấu theo culture, ví dụ `"10.0.0.0/ 8"`, và kết quả phụ thuộc culture của máy.
-- Vị trí: `src/TqkLibrary.VpnClient.WireGuard/Routing/IpPrefix.cs:309`
-- Vì sao: parse AllowedIPs không xác định theo máy. Cách sửa: `int.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out ...)`.
-- Ngày ghi: 2026-11-30
-
 ### [Thấp] SoftEther dùng System.Random cho unique-id phiên
 
 - **Vấn đề**: `SoftEtherHandshake` mặc định `new Random()` và `SoftEtherConnection` truyền `new Random()` để sinh `unique_id` của client.

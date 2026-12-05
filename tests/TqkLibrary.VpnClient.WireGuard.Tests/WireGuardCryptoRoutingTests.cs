@@ -36,6 +36,15 @@ namespace TqkLibrary.VpnClient.WireGuard.Tests
             Assert.Equal(expected, prefix.Contains(IPAddress.Parse(address)));
         }
 
+        [Theory]
+        [InlineData("10.0.0.0/ 8", false)]
+        [InlineData("10.0.0.0/+8", false)]
+        [InlineData("10.0.0.0/8 ", true)] // whitespace around the whole text is trimmed first
+        public void IpPrefix_PrefixLengthMustBePlainDigits(string cidr, bool expected)
+        {
+            Assert.Equal(expected, IpPrefix.TryParse(cidr, out _));
+        }
+
         [Fact]
         public void IpPrefix_BareHost_IsFullLengthPrefix()
         {

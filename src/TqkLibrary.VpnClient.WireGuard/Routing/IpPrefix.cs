@@ -62,7 +62,7 @@ namespace TqkLibrary.VpnClient.WireGuard.Routing
             else
             {
                 string lengthPart = trimmed.Substring(slash + 1);
-                if (!int.TryParse(lengthPart, out prefixLength)) return false;
+                if (!int.TryParse(lengthPart, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out prefixLength)) return false;
                 if (prefixLength < 0 || prefixLength > maxBits) return false;
             }
 
