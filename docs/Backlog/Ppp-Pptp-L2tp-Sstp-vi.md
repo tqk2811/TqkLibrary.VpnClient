@@ -56,16 +56,9 @@
 - Vì sao: Nak/Reject trễ cho request cũ làm build lại request + reset bộ đếm. Sửa: bỏ qua khi Identifier không khớp (RFC 1661 §5.3/5.4).
 - Ngày ghi: 2026-11-30
 
-### [Thấp] HdlcDecoder không giới hạn kích thước buffer frame
-
-- Vấn đề: `_buffer` tăng vô hạn khi luồng byte không có cờ 0x7E.
-- Vị trí: `src/TqkLibrary.VpnClient.Ppp/Framing/HdlcDecoder.cs:35`
-- Vì sao: peer/stream lỗi làm phình bộ nhớ. Sửa: bỏ frame khi vượt MRU + overhead (vd 2048 byte).
-- Ngày ghi: 2026-11-30
-
 ### [Thấp] Thiếu test cho các đường decode inbound lỗi
 
-- Vấn đề: chưa thấy test truncated/malformed cho `L2tpCodec.DecodeControl`, `MsChapV2Authenticator` (Challenge ngắn, Success thiếu/sai S=), và test "vòng nhận sống sót sau gói hỏng" cho `PptpGreChannel`.
+- Vấn đề: chưa thấy test truncated/malformed cho `L2tpCodec.DecodeControl`, `MsChapV2Authenticator` (Success thiếu/sai S=; Challenge ngắn đã có test), và test "vòng nhận sống sót sau gói hỏng" cho `PptpGreChannel`.
 - Vị trí: `src/TqkLibrary.VpnClient.L2tp/L2tpCodec.cs:48`, `src/TqkLibrary.VpnClient.Ppp/Auth/MsChapV2Authenticator.cs:50`, `src/TqkLibrary.VpnClient.Pptp/Gre/PptpGreChannel.cs:90`
 - Vì sao: các đường này nhận dữ liệu từ mạng; cần test chặn hồi quy khi sửa các mục trên.
 - Ngày ghi: 2026-11-30

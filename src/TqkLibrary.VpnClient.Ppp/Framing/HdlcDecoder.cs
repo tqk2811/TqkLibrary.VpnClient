@@ -6,8 +6,15 @@ namespace TqkLibrary.VpnClient.Ppp.Framing
     /// </summary>
     public sealed class HdlcDecoder
     {
+        /// <summary>
+        /// Largest un-stuffed frame kept (address/control + protocol + the largest PPP MRU 65535 + FCS). Bytes past it
+        /// up to the next flag are discarded, so a stream that never sends 0x7E cannot grow the buffer without bound.
+        /// </summary>
+        internal const int MaxFrameSize = 4 + 65535 + 2;
+
         readonly List<byte> _buffer = new(256);
         bool _escaped;
+        bool _overflow;
 
         /// <summary>Raised for each frame whose FCS verifies; argument is the content (without flags/FCS).</summary>
         public event Action<ReadOnlyMemory<byte>>? FrameReceived;
@@ -19,10 +26,11 @@ namespace TqkLibrary.VpnClient.Ppp.Framing
             {
                 if (b == HdlcFramer.Flag)
                 {
-                    if (_buffer.Count > 0)
+                    if (_buffer.Count > 0 && !_overflow)
                         TryComplete();
                     _buffer.Clear();
                     _escaped = false;
+                    _overflow = false;
                     continue;
                 }
 
@@ -32,7 +40,13 @@ namespace TqkLibrary.VpnClient.Ppp.Framing
                     continue;
                 }
 
-                _buffer.Add(_escaped ? (byte)(b ^ 0x20) : b);
+                if (_buffer.Count >= MaxFrameSize)
+                {
+                    // Oversized frame: drop what we have and ignore the rest until the next flag.
+                    _overflow = true;
+                    _buffer.Clear();
+                }
+                if (!_overflow) _buffer.Add(_escaped ? (byte)(b ^ 0x20) : b);
                 _escaped = false;
             }
         }

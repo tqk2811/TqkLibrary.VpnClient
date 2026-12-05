@@ -44,6 +44,24 @@ namespace TqkLibrary.VpnClient.Ppp.Tests
         }
 
         [Fact]
+        public void Decoder_DropsOversizedFrame_AndRecoversAtNextFlag()
+        {
+            // Larger than address/control + protocol + max MRU 65535 + FCS: the buffer must not keep growing.
+            byte[] huge = new byte[70000];
+            huge[0] = 0xFF; huge[1] = 0x03; huge[2] = 0x00; huge[3] = 0x21;
+            byte[] small = { 0xFF, 0x03, 0xC0, 0x21, 0x09, 0x01, 0x00, 0x04 };
+
+            var decoder = new HdlcDecoder();
+            var frames = new List<byte[]>();
+            decoder.FrameReceived += f => frames.Add(f.ToArray());
+            decoder.Push(HdlcFramer.Encode(huge));
+            decoder.Push(HdlcFramer.Encode(small));
+
+            byte[] only = Assert.Single(frames);
+            Assert.Equal(small, only);
+        }
+
+        [Fact]
         public void Decoder_DropsFrameWithBadFcs()
         {
             byte[] frame = { 0xFF, 0x03, 0xC0, 0x21, 0x09, 0x01, 0x00, 0x04 };
