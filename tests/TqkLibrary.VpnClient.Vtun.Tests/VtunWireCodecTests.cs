@@ -218,6 +218,7 @@ namespace TqkLibrary.VpnClient.Vtun.Tests
             // length 0x0fff = 4095 > FRAME_SIZE(2048)+OVERHEAD(100) → BAD_FRAME (top nibble zero, length oversized).
             VtunFrameHeader h = VtunFrameCodec.DecodeHeader(new byte[] { 0x0f, 0xff });
             Assert.Equal(VtunFrameType.BadFrame, h.Type);
+            Assert.Equal(0x0fff, h.Length); // the body still follows on the stream and must be skipped
         }
     }
 }

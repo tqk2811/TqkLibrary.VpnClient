@@ -111,6 +111,10 @@ namespace TqkLibrary.VpnClient.Drivers.Vtun
             }
             else
             {
+                // An oversized data frame decodes to BadFrame carrying its length: drain the body, otherwise its bytes
+                // would be read as the next frame header and the stream would stay misaligned for good.
+                if (decoded.Type == VtunFrameType.BadFrame && decoded.Length > 0)
+                    await ReadExactAsync(decoded.Length, cancellationToken).ConfigureAwait(false);
                 LastPayload = Array.Empty<byte>();
             }
             return decoded;

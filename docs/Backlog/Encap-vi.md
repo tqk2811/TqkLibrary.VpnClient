@@ -1,12 +1,5 @@
 # Backlog: Encap: Vtun, Vxlan, VxlanGpe, Geneve, GRE/IpEncap, Fou, GreInUdp, GtpU, Ayiya, EoGre
 
-### [Cao] Vtun: frame data quá cỡ không được đọc bỏ, luồng TCP lệch khung
-
-- Vấn đề: `DecodeHeader` trả `BadFrame` với Length = 0 khi độ dài > 2048+100 (tới 4095), và `ReadFrameAsync` chỉ đọc payload khi Type == Data, nên phần thân của khung quá cỡ vẫn nằm lại trong stream. Các byte đó sẽ bị đọc như header khung tiếp theo, làm lệch khung vĩnh viễn (rác thành data/control, có thể ra CONN_CLOSE giả).
-- Vị trí: `src/TqkLibrary.VpnClient.Vtun/Wire/VtunFrameCodec.cs:55` (nhánh `length > FrameSize + FrameOverhead`), `src/TqkLibrary.VpnClient.Drivers.Vtun/VtunControlChannel.cs:96` (ReadFrameAsync)
-- Vì sao: vtun gốc (tcp_read) đọc bỏ hết `len` byte của khung quá cỡ rồi mới trả VTUN_BAD_FRAME. Sửa: trả kèm độ dài thật cho BadFrame có flags == 0 và để ReadFrameAsync đọc bỏ đúng số byte đó.
-- Ngày ghi: 2026-11-30
-
 ### [Vừa] GRE nhận: không kiểm Key cấu hình, chấp nhận gói thiếu hoặc sai Key
 
 - Vấn đề: `GreTunnelChannel` gửi đi kèm `_options.Key`, nhưng khi nhận thì không so `packet.Key` với Key đã cấu hình, nên gói không có Key hoặc khác Key vẫn được đẩy lên stack IP.

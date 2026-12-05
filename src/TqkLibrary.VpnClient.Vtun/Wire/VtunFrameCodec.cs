@@ -78,7 +78,9 @@ namespace TqkLibrary.VpnClient.Vtun.Wire
         /// Decodes a 2-byte header word (big-endian) into its <see cref="VtunFrameHeader"/>. If any flag bit is set the
         /// word is a control frame (the length bits are ignored); otherwise it is a data frame whose length is the low 12
         /// bits. A length that exceeds <see cref="VtunConstants.FrameSize"/> + <see cref="VtunConstants.FrameOverhead"/>
-        /// decodes to <see cref="VtunFrameType.BadFrame"/> (matching vtun's oversized-frame guard).
+        /// decodes to <see cref="VtunFrameType.BadFrame"/> (matching vtun's oversized-frame guard) and keeps that length in
+        /// <see cref="VtunFrameHeader.Length"/>: the body still follows on the stream and the reader must skip it to stay
+        /// in frame (vtun's tcp_read drains it too). A BAD_FRAME control word has length 0.
         /// </summary>
         public static VtunFrameHeader DecodeHeader(ReadOnlySpan<byte> header)
         {
@@ -92,7 +94,7 @@ namespace TqkLibrary.VpnClient.Vtun.Wire
             if (flags == 0)
             {
                 if (length > VtunConstants.FrameSize + VtunConstants.FrameOverhead)
-                    return new VtunFrameHeader(VtunFrameType.BadFrame, 0);
+                    return new VtunFrameHeader(VtunFrameType.BadFrame, length);
                 return new VtunFrameHeader(VtunFrameType.Data, length);
             }
 
