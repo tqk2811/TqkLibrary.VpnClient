@@ -209,6 +209,15 @@ namespace TqkLibrary.VpnClient.N2n.Tests
         }
 
         [Fact]
+        public void OtherProtocolVersion_IsRejected()
+        {
+            byte[] pkt = _codec.EncodeRegisterSuper(Community, new N2nRegisterSuper { EdgeMac = Mac(1), Auth = new N2nAuth { Token = new byte[16] } });
+            pkt[0] = 2; // n2n v2 common header
+            Assert.False(_codec.TryPeekHeader(pkt, out _));
+            Assert.False(_codec.TryDecodeRegisterSuper(pkt, out _, out _));
+        }
+
+        [Fact]
         public void Community_LongerThan20_IsTruncated_ShorterIsNullPadded()
         {
             var reg = new N2nRegisterSuper { EdgeMac = Mac(1), Auth = new N2nAuth { Token = new byte[16] } };

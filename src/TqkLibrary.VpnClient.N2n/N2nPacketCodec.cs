@@ -329,7 +329,7 @@ namespace TqkLibrary.VpnClient.N2n
             if (packet.Length < N2nConstants.CommonHeaderSize) return false;
             int off = 0;
             header = N2nCommonHeader.Read(packet, ref off);
-            return true;
+            return header.Version == N2nConstants.PktVersion; // another version has a different layout: drop (as n2n does)
         }
 
         // ---- helpers ----------------------------------------------------------------------------------------
@@ -346,7 +346,7 @@ namespace TqkLibrary.VpnClient.N2n
             offset = 0;
             if (packet.Length < N2nConstants.CommonHeaderSize) return false;
             header = N2nCommonHeader.Read(packet, ref offset);
-            return header.PacketType == expected;
+            return header.Version == N2nConstants.PktVersion && header.PacketType == expected;
         }
 
         static int WriteMac(Span<byte> dst, byte[] mac)

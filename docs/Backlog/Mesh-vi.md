@@ -92,9 +92,3 @@
 - Vì sao: tunnel một chiều hoặc chết sau khi tincd tái lập khoá. Sửa: gặp KEX mới (seqno 0 hoặc REQ_KEY loại REQ_KEY) thì tạo `SptpsHandshake` mới và trả lời; nên đối chiếu thêm với hành vi rekey của tincd 1.1.
 - Ngày ghi: 2026-11-30
 
-### [Thấp] N2n decode không kiểm version của common header
-
-- Vấn đề: `TryReadCommon`/`TryPeekHeader` không so `header.Version` với `N2nConstants.PktVersion` (3).
-- Vị trí: `src/TqkLibrary.VpnClient.N2n/N2nPacketCodec.cs:343-350`
-- Vì sao: n2n gốc bỏ gói sai version, còn ở đây gói của version khác bị parse sai layout. Sửa: thêm kiểm version.
-- Ngày ghi: 2026-11-30
