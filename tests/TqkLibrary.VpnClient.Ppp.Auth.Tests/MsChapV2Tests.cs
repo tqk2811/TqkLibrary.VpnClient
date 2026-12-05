@@ -1,3 +1,4 @@
+using TqkLibrary.VpnClient.Ppp.Enums;
 using TqkLibrary.VpnClient.Crypto;
 using Xunit;
 
@@ -58,6 +59,29 @@ namespace TqkLibrary.VpnClient.Ppp.Auth.Tests
             Assert.Equal(hlak[0..16], msk[0..16]);    // MSK send-key    = HLAK's first half
             Assert.Equal(hlak[16..32], msk[16..32]);  // MSK receive-key = HLAK's second half
             Assert.All(msk[32..64], b => Assert.Equal(0, b));
+        }
+    
+
+        [Theory]
+        [InlineData(4, -1)]   // header only
+        [InlineData(5, -1)]   // Value-Size present, no value
+        [InlineData(21, 8)]   // full length but Value-Size != 16
+        [InlineData(10, 16)]  // Value-Size 16 but packet truncated
+        public void Authenticator_MalformedChallenge_IsDroppedWithoutResponse(int length, int valueSize)
+        {
+            byte[] packet = new byte[length];
+            packet[0] = 1; // CHAP Challenge
+            packet[1] = 7;
+            packet[2] = (byte)(length >> 8);
+            packet[3] = (byte)length;
+            if (valueSize >= 0) packet[4] = (byte)valueSize;
+            var auth = new MsChapV2Authenticator(UserName, Password);
+
+            PppAuthStatus status = auth.Handle(packet, out byte[]? response);
+
+            Assert.Equal(PppAuthStatus.Pending, status);
+            Assert.Null(response);
+            Assert.Null(auth.NtResponse);
         }
     }
 }

@@ -21,13 +21,6 @@
 - Vì sao: ném `IndexOutOfRangeException` trong receive loop (hậu quả xem mục "Gói inbound hỏng…" ở [Shared-vi.md](Shared-vi.md)). Sửa: đổi sang `TryDecodeControl` kiểm biên từng trường, kiểm độ dài value AVP trước khi đọc.
 - Ngày ghi: 2026-11-30
 
-### [Vừa] MS-CHAPv2 BuildResponse không kiểm Value-Size của Challenge
-
-- Vấn đề: `Handle` chỉ kiểm `packet.Length < 4`; `BuildResponse` đọc `challengePacket[4]` và `Slice(5, valueSize)` không kiểm (Challenge 4 byte hoặc Value-Size vượt phần còn lại → exception), không bắt buộc Value-Size == 16 như RFC 2759.
-- Vị trí: `src/TqkLibrary.VpnClient.Ppp/Auth/MsChapV2Authenticator.cs:74`
-- Vì sao: exception lan lên receive loop; challenge sai độ dài vẫn được dùng sinh NT-Response. Sửa: yêu cầu `packet.Length >= 21 && packet[4] == 16`, ngược lại bỏ gói.
-- Ngày ghi: 2026-11-30
-
 ### [Vừa] L2TP: CDN mang Session ID lạ bị áp vào session primary
 
 - Vấn đề: `OnCallDisconnect` khi `sessionId != 0` nhưng không có trong `_sessions` vẫn fallback `_pendingSession ?? _primarySession` và gỡ session đó.

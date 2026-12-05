@@ -69,8 +69,12 @@ namespace TqkLibrary.VpnClient.Ppp.Auth
             }
         }
 
-        byte[] BuildResponse(byte id, ReadOnlySpan<byte> challengePacket)
+        byte[]? BuildResponse(byte id, ReadOnlySpan<byte> challengePacket)
         {
+            // RFC 2759 §3: the Challenge value is exactly 16 octets. A shorter packet or another Value-Size is dropped
+            // rather than read out of bounds or fed into the NT-Response derivation.
+            const int ChallengeSize = 16;
+            if (challengePacket.Length < 5 + ChallengeSize || challengePacket[4] != ChallengeSize) return null;
             int valueSize = challengePacket[4];
             byte[] authChallenge = challengePacket.Slice(5, valueSize).ToArray();
 
