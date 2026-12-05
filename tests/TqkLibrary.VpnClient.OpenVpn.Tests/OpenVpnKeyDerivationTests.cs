@@ -71,6 +71,21 @@ namespace TqkLibrary.VpnClient.OpenVpn.Tests
         }
 
         [Fact]
+        public void BuildClientMessage_EncodesCredentialsAsUtf8()
+        {
+            var client = OpenVpnKeySource2.GenerateClient();
+            const string user = "người", pass = "mật-khẩu";
+            byte[] msg = OpenVpnKeyMethod2.BuildClientMessage(client, "V4", username: user, password: pass);
+
+            int pos = 117 + 2 + 3;                    // options "V4" + NUL
+            int userLen = (msg[pos] << 8) | msg[pos + 1];
+            Assert.Equal(user, Encoding.UTF8.GetString(msg, pos + 2, userLen - 1));
+            pos += 2 + userLen;
+            int passLen = (msg[pos] << 8) | msg[pos + 1];
+            Assert.Equal(pass, Encoding.UTF8.GetString(msg, pos + 2, passLen - 1));
+        }
+
+        [Fact]
         public void TryParseServerMessage_RoundTripsRandomsAndOptions()
         {
             var server = ServerKeySource(0x77);

@@ -143,8 +143,11 @@ namespace TqkLibrary.VpnClient.OpenVpn.DataChannel
 
         static void WriteString(List<byte> buf, string s)
         {
-            byte[] bytes = Encoding.ASCII.GetBytes(s);
+            // OpenVPN sends these strings as raw bytes, in practice UTF-8; ASCII would turn a non-ASCII password into '?'.
+            byte[] bytes = Encoding.UTF8.GetBytes(s);
             int len = bytes.Length + 1; // include the trailing NUL
+            if (len > ushort.MaxValue)
+                throw new ArgumentException("A key-method-2 string must be shorter than 65535 bytes (UTF-8).", nameof(s));
             buf.Add((byte)(len >> 8));
             buf.Add((byte)len);
             buf.AddRange(bytes);
@@ -158,7 +161,7 @@ namespace TqkLibrary.VpnClient.OpenVpn.DataChannel
             int len = (buf[pos] << 8) | buf[pos + 1];
             pos += 2;
             if (len < 1 || pos + len > buf.Length) return false;
-            value = Encoding.ASCII.GetString(buf.Slice(pos, len - 1).ToArray()); // strip the trailing NUL
+            value = Encoding.UTF8.GetString(buf.Slice(pos, len - 1).ToArray()); // strip the trailing NUL
             pos += len;
             return true;
         }

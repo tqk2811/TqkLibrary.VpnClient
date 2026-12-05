@@ -49,13 +49,6 @@
 - Vì sao: route, DNS, peer-id, cipher nằm ở phần sau bị mất, nên dễ build sai data channel (thiếu `cipher`/`peer-id`) hoặc thiếu route. Sửa: gộp option cho tới khi `push-continuation 1` hoặc không có directive này.
 - Ngày ghi: 2026-11-30
 
-### [Vừa] key-method-2 mã hoá user/password bằng ASCII, ký tự ngoài ASCII thành '?'
-
-- Vấn đề: `WriteString` dùng `Encoding.ASCII.GetBytes`, nên mật khẩu hoặc username có ký tự Unicode bị thay bằng `?`. Độ dài cũng bị cắt im lặng ở 16 bit.
-- Vị trí: `src/TqkLibrary.VpnClient.OpenVpn/DataChannel/OpenVpnKeyMethod2.cs:301-309`
-- Vì sao: auth-user-pass thất bại mà không rõ lý do với mật khẩu có dấu (OpenVPN gửi byte thô, thực tế là UTF-8). Sửa: dùng UTF-8 và ném lỗi nếu độ dài > 65534.
-- Ngày ghi: 2026-11-30
-
 ### [Thấp] tls-auth / tls-crypt không kiểm replay packet-id khi unwrap
 
 - Vấn đề: `TryUnwrap` xác minh HMAC nhưng bỏ qua `replay_id`/`net_time`; không có cửa sổ chống replay.
