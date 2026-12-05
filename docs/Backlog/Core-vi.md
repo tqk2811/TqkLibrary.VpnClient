@@ -223,9 +223,3 @@
 - Vì sao: khó chẩn đoán, và retry vô ích khi gặp `VpnAuthenticationException`. Cách sửa: log ex ở mức Warning/Debug, và cân nhắc dừng khi gặp lỗi xác thực.
 - Ngày ghi: 2026-11-30
 
-### [Thấp] WireGuardConfFile tách Endpoint IPv6 không có cổng bị sai
-
-- Vấn đề: Endpoint dạng IPv6 literal mà không có cổng (`fe80::1`, `[2001:db8::1]`) bị tách ở dấu `:` cuối cùng. Kết quả là host sai và port bị gán 0 rồi đổi thành mặc định. `int.Parse` ở `ParseCidr` cũng không bắt lỗi định dạng gọn gàng.
-- Vị trí: `src/TqkLibrary.VpnClient.Tunnels/WireGuardConfFile.cs:111`
-- Vì sao: file .conf viết theo dạng đó sẽ kết nối tới host rác. Cách sửa: nếu chuỗi bắt đầu bằng `[` thì tìm `]:`, còn không thì chỉ tách khi chuỗi có đúng một dấu `:`.
-- Ngày ghi: 2026-11-30

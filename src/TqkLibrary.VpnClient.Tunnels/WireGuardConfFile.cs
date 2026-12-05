@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using TqkLibrary.VpnClient.WireGuard.Config;
@@ -107,17 +108,7 @@ namespace TqkLibrary.VpnClient.Tunnels
                             int.TryParse(val, out keepalive);
                             break;
                         case "endpoint":
-                            // Last colon, so an IPv6 literal endpoint keeps its own colons.
-                            int colon = val.LastIndexOf(':');
-                            if (colon > 0)
-                            {
-                                host = val.Substring(0, colon).Trim('[', ']');
-                                int.TryParse(val.Substring(colon + 1), out port);
-                            }
-                            else
-                            {
-                                host = val;
-                            }
+                            (host, port) = SplitEndpoint(val);
                             break;
                     }
                 }
@@ -161,8 +152,32 @@ namespace TqkLibrary.VpnClient.Tunnels
                 return (only, only.AddressFamily == AddressFamily.InterNetworkV6 ? 128 : 32);
             }
             IPAddress ip = IPAddress.Parse(cidr.Substring(0, slash));
-            int prefix = int.Parse(cidr.Substring(slash + 1));
+            if (!int.TryParse(cidr.Substring(slash + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int prefix))
+                throw new InvalidDataException($"The WireGuard .conf Address '{cidr}' has an invalid prefix length.");
             return (ip, prefix);
+        }
+
+        // "[2001:db8::1]:51820" / "host:51820" / "1.2.3.4" / "[2001:db8::1]" / "2001:db8::1" -> (host, port or 0).
+        // A bare IPv6 literal has several colons and no port, so only a bracketed literal or a single colon splits.
+        static (string Host, int Port) SplitEndpoint(string value)
+        {
+            int port = 0;
+            if (value.StartsWith("[", StringComparison.Ordinal))
+            {
+                int close = value.IndexOf(']');
+                if (close < 0) return (value.Trim('['), 0);
+                string host = value.Substring(1, close - 1);
+                if (close + 1 < value.Length && value[close + 1] == ':')
+                    int.TryParse(value.Substring(close + 2), NumberStyles.None, CultureInfo.InvariantCulture, out port);
+                return (host, port);
+            }
+            int colon = value.IndexOf(':');
+            if (colon > 0 && colon == value.LastIndexOf(':'))
+            {
+                int.TryParse(value.Substring(colon + 1), NumberStyles.None, CultureInfo.InvariantCulture, out port);
+                return (value.Substring(0, colon), port);
+            }
+            return (value, 0);
         }
     }
 }

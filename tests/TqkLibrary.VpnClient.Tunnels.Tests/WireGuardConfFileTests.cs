@@ -56,6 +56,22 @@ namespace TqkLibrary.VpnClient.Tunnels.Tests
             Assert.Equal(15, config.PersistentKeepaliveSeconds);
         }
 
+        [Theory]
+        [InlineData("[2001:db8::1]:51821", "2001:db8::1", 51821)]
+        [InlineData("[2001:db8::1]", "2001:db8::1", 51820)]
+        [InlineData("fe80::1", "fe80::1", 51820)]
+        [InlineData("1.2.3.4", "1.2.3.4", 51820)]
+        [InlineData("1.2.3.4:4000", "1.2.3.4", 4000)]
+        public void Endpoint_forms_split_into_host_and_port(string endpoint, string expectedHost, int expectedPort)
+        {
+            string conf = Minimal.Replace("vpn.example.com:51820", endpoint);
+
+            (_, string host, int port) = WireGuardConfFile.Parse(conf);
+
+            Assert.Equal(expectedHost, host);
+            Assert.Equal(expectedPort, port);
+        }
+
         [Fact]
         public void The_single_peer_carries_the_keepalive_into_the_driver()
         {
