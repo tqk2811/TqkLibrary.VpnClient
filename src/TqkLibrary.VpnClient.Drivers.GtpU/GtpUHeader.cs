@@ -140,6 +140,7 @@ namespace TqkLibrary.VpnClient.Drivers.GtpU
 
             byte flags = datagram[0];
             if (((flags >> VersionShift) & VersionMask) != Version1) return false; // GTPv1 only
+            if ((flags & ProtocolTypeBit) == 0) return false; // PT = 0 is GTP' (charging), not GTP-U
 
             bool hasExtension = (flags & ExtensionFlag) != 0;
             bool hasSequence = (flags & SequenceFlag) != 0;

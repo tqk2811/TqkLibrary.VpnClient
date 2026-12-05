@@ -35,13 +35,6 @@
 - Vì sao: TS 29.281 §7.2.1 yêu cầu GTP-U entity trả Echo Response, và UPF/SGW có thể coi path là down rồi ngắt. Sửa: gặp type 1 thì gửi lại type 2 kèm cùng sequence number (và IE Recovery).
 - Ngày ghi: 2026-11-30
 
-### [Thấp] GTP-U decode không kiểm bit PT (chấp nhận GTP')
-
-- Vấn đề: `TryDecode` chỉ kiểm Version = 1, không kiểm PT = 1, nên gói GTP' (PT = 0) vẫn được parse như GTP-U.
-- Vị trí: `src/TqkLibrary.VpnClient.Drivers.GtpU/GtpUHeader.cs:69`
-- Vì sao: sai đặc tả và có thể đọc nhầm header. Sửa: thêm `if ((flags & ProtocolTypeBit) == 0) return false;`.
-- Ngày ghi: 2026-11-30
-
 ### [Thấp] IPIP/SIT passthrough không lọc phiên bản IP bên trong
 
 - Vấn đề: `RawIpPassthroughChannel` gửi và nhận mọi gói bất kể nibble version, nên kiểu IpIp (proto 4) vẫn gửi gói IPv6, kiểu Sit (proto 41) vẫn nhận gói IPv4 và đẩy lên stack.

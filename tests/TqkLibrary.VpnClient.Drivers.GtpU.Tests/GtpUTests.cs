@@ -61,6 +61,14 @@ namespace TqkLibrary.VpnClient.Drivers.GtpU.Tests
         }
 
         [Fact]
+        public void GtpUHeader_TryDecode_RejectsGtpPrime()
+        {
+            byte[] datagram = GtpUHeader.Encode(0x01020304, new byte[] { 0x60 });
+            datagram[0] &= 0xEF; // clear PT: a GTP' message
+            Assert.False(GtpUHeader.TryDecode(datagram, out _));
+        }
+
+        [Fact]
         public void GtpUHeader_Encode_WritesTeid32BitBigEndian()
         {
             byte[] datagram = GtpUHeader.Encode(0x01020304, new byte[] { 0x60 });
