@@ -28,11 +28,11 @@
 - Vì sao: tài nguyên mạng rò theo mỗi lần thử. Cách sửa: bọc try/catch và dispose các transport chưa được mux nhận.
 - Ngày ghi: 2026-11-30
 
-### [Vừa] SoftEther: Content-Length từ server không giới hạn, cấp phát mảng tuỳ ý
+### [Thấp] SoftEther: không kiểm mã trạng thái HTTP của response điều khiển
 
-- Vấn đề: `HttpMessageReader` parse `Content-Length` thành `int` rồi `new byte[contentLength]` mà không có trần (header thì có cap 16 KB). Server độc (cert mặc định không kiểm, xem backlog TLS) hoặc server lỗi gửi `Content-Length: 2000000000` là cấp phát ~2 GB, dẫn tới OOM. Code cũng không kiểm mã trạng thái HTTP: response 403/500 có body sẽ bị parse như PACK và báo lỗi khó hiểu.
-- Vị trí: `src/TqkLibrary.VpnClient.SoftEther/SoftEtherHandshake.cs:306-309`, `:342-356`
-- Vì sao: DoS phía client. Cách sửa: cap body (vd ≤ `PackConstants.MaxValueSize` hoặc vài MB) và kiểm status line `200`.
+- Vấn đề: `HttpMessageReader` không đọc status line, nên response 403/500 có body bị parse như PACK và báo lỗi khó hiểu. (Phần trần `Content-Length` đã sửa: `BodyCap` 16 MB.)
+- Vị trí: `src/TqkLibrary.VpnClient.SoftEther/SoftEtherHandshake.cs` (`HttpMessageReader.ReadMessageBodyAsync`)
+- Vì sao: chẩn đoán khó khi server từ chối ở tầng HTTP. Cách sửa: kiểm status line `200`, khác thì ném `SoftEtherProtocolException` kèm mã.
 - Ngày ghi: 2026-11-30
 
 ### [Vừa] WireGuard: trạng thái peer/session bị sửa từ nhiều thread mà không có lock, cộng thêm lỗi thứ tự Initiated/Completed

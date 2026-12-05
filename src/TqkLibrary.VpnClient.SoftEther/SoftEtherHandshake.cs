@@ -275,6 +275,8 @@ namespace TqkLibrary.VpnClient.SoftEther
         sealed class HttpMessageReader
         {
             const int HeaderCap = 16 * 1024;
+            // Control-exchange PACKs are a few KB; a hostile or broken server must not make us allocate up to 2 GB.
+            internal const int BodyCap = 16 * 1024 * 1024;
             readonly IByteStreamTransport _transport;
 
             public HttpMessageReader(IByteStreamTransport transport) => _transport = transport;
@@ -304,6 +306,8 @@ namespace TqkLibrary.VpnClient.SoftEther
 
                 string header = Encoding.ASCII.GetString(buffer.ToArray(), 0, headerEnd);
                 int contentLength = ParseContentLength(header);
+                if (contentLength > BodyCap)
+                    throw new SoftEtherProtocolException($"HTTP Content-Length {contentLength} exceeds the {BodyCap}-byte cap.");
 
                 int bodyStart = headerEnd + 4; // skip the "\r\n\r\n" separator
                 var body = new byte[contentLength];
