@@ -32,3 +32,10 @@
 - **Vị trí**: vd `src/TqkLibrary.VpnClient.Drivers.Ayiya/AyiyaConnection.cs:168` so với `src/TqkLibrary.VpnClient.Drivers.OpenVpn/OpenVpnConnection.cs:813`.
 - **Vì sao**: sync-over-async; nhóm chặn thẳng chỉ an toàn khi MỌI await trong chuỗi dispose (kể cả code của callback/sự kiện người dùng) đều `ConfigureAwait(false)`, gọi từ UI thread dễ deadlock. Nên gom về một helper chung trong `Drivers.Core`.
 - **Ngày ghi**: 2026-11-30.
+
+### [Thấp] Parse số từ dữ liệu mạng/cấu hình dùng culture hiện hành
+
+- **Vấn đề**: nhiều chỗ gọi `int/uint/ushort.TryParse(s, out x)` không truyền `NumberStyles`/`CultureInfo.InvariantCulture` khi đọc dữ liệu máy (header CSTP, PUSH_REPLY, meta request tinc, file host tinc, cấu hình OpenVPN, netmap Tailscale, network config ZeroTier, keepalive trong wg-quick). Kết quả phụ thuộc culture máy (dấu âm, khoảng trắng) và nhận cả giá trị có dấu `+`/`-`.
+- **Vị trí**: vd `src/TqkLibrary.VpnClient.OpenConnect/OpenConnectConnectCodec.cs:126-205`, `src/TqkLibrary.VpnClient.OpenVpn/DataChannel/OpenVpnPushReply.cs:94-103`, `src/TqkLibrary.VpnClient.Tinc/Meta/TincMetaRequest.cs:56`, `src/TqkLibrary.VpnClient.Tailscale/Netmap/NetmapToWireGuardConfig.cs:139`, `src/TqkLibrary.VpnClient.ZeroTier/Vl2/NetworkConfigCodec.cs:101`, `src/TqkLibrary.VpnClient.Tunnels/WireGuardConfFile.cs:108`.
+- **Vì sao**: chuỗi máy đọc phải parse Invariant; rủi ro thực tế thấp nhưng lặp ở nhiều khu vực. Cách sửa: một helper parse Invariant dùng chung (hoặc truyền `NumberStyles.Integer, CultureInfo.InvariantCulture` tại chỗ).
+- **Ngày ghi**: 2026-12-06.
