@@ -40,8 +40,9 @@ namespace TqkLibrary.VpnClient.Drivers.Core.Tests
             public int CleanupCount;
             public int ReconnectedCount;
 
-            public TestConnection(VpnReconnectOptions options, Func<int, bool> establishSucceeds)
-                : base("test", options, clock: () => 0)
+            public TestConnection(VpnReconnectOptions options, Func<int, bool> establishSucceeds,
+                Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory = null)
+                : base("test", options, clock: () => 0, loggerFactory: loggerFactory)
             {
                 _establishSucceeds = establishSucceeds;
             }
@@ -175,6 +176,36 @@ namespace TqkLibrary.VpnClient.Drivers.Core.Tests
             // 1 initial success + 3 failed reconnect attempts (CleanupCount = one per establish entry).
             Assert.Equal(4, conn.EstablishCount);
             Assert.Equal(0, conn.ReconnectedCount);
+        }
+
+        sealed class WarningCounter : Microsoft.Extensions.Logging.ILoggerFactory, Microsoft.Extensions.Logging.ILogger
+        {
+            public int FailedAttemptWarnings;
+            public Microsoft.Extensions.Logging.ILogger CreateLogger(string categoryName) => this;
+            public void AddProvider(Microsoft.Extensions.Logging.ILoggerProvider provider) { }
+            public void Dispose() { }
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+            public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+            public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId,
+                TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            {
+                if (logLevel == Microsoft.Extensions.Logging.LogLevel.Warning && exception is InvalidOperationException)
+                    Interlocked.Increment(ref FailedAttemptWarnings);
+            }
+        }
+
+        [Fact]
+        public async Task FailedReconnectAttempts_AreLogged()
+        {
+            var log = new WarningCounter();
+            await using var conn = new TestConnection(FastOptions(maxAttempts: 2), ordinal => ordinal == 1, log);
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            await conn.ConnectAsync(cts.Token);
+
+            conn.Drop("link loss; reconnects fail");
+
+            await WaitUntilAsync(() => conn.State == VpnConnectionState.Disconnected, cts.Token);
+            Assert.Equal(2, Volatile.Read(ref log.FailedAttemptWarnings));
         }
 
         [Fact]

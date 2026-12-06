@@ -200,7 +200,11 @@ namespace TqkLibrary.VpnClient.Drivers.Core
                 _logger.LogReconnectAttempt(_driverName, failures + 1);
                 try { await EstablishAsync(cancellationToken).ConfigureAwait(false); established = true; }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { break; }
-                catch { /* attempt failed — back off and retry */ }
+                catch (Exception ex)
+                {
+                    // Attempt failed — back off and retry, but leave a trace: a config/auth error otherwise loops silently.
+                    _logger.LogWarning(ex, "{Driver}: reconnect attempt {Attempt} failed: {Message}", _driverName, failures + 1, ex.Message);
+                }
 
                 if (established)
                 {

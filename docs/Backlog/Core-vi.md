@@ -216,10 +216,9 @@
 - Vì sao: lỗi khó thấy khi hai thành phần cùng bind một cổng. Cách sửa: dùng `TryAdd`, thất bại thì ném `InvalidOperationException` (giống EADDRINUSE).
 - Ngày ghi: 2026-11-30
 
-### [Thấp] ReconnectLoopAsync nuốt lỗi Establish mà không log
+### [Thấp] ReconnectLoopAsync vẫn thử lại vô hạn khi lỗi xác thực
 
-- Vấn đề: `catch { }` bỏ qua mọi exception của từng lần thử kết nối lại, không ghi log ở mức nào. Lỗi cấu hình hoặc xác thực khi reconnect vì thế lặp vô hạn (MaxAttempts mặc định là 0) mà không để lại dấu vết.
-- Vị trí: `src/TqkLibrary.VpnClient.Drivers.Core/ReconnectingVpnConnection.cs:203`
-- Vì sao: khó chẩn đoán, và retry vô ích khi gặp `VpnAuthenticationException`. Cách sửa: log ex ở mức Warning/Debug, và cân nhắc dừng khi gặp lỗi xác thực.
+- Vấn đề: mỗi lần reconnect lỗi giờ đã log Warning, nhưng gặp `VpnAuthenticationException` (sai mật khẩu, tài khoản bị khoá) vẫn retry mãi khi `MaxAttempts` = 0.
+- Vị trí: `src/TqkLibrary.VpnClient.Drivers.Core/ReconnectingVpnConnection.cs` (`ReconnectLoopAsync`)
+- Vì sao: retry vô ích, có thể làm server khoá tài khoản. Cần quyết: dừng hẳn (Disconnected) khi gặp lỗi xác thực, hay thêm tuỳ chọn trong `VpnReconnectOptions`.
 - Ngày ghi: 2026-11-30
-
