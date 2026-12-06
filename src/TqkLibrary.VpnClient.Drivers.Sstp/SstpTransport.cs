@@ -98,6 +98,8 @@ namespace TqkLibrary.VpnClient.Drivers.Sstp
         async Task SendPacketAsync(bool control, ReadOnlyMemory<byte> body, CancellationToken cancellationToken)
         {
             int length = 4 + body.Length;
+            if (length > 0x0FFF) // the SSTP length field is 12 bits and covers the 4-byte header
+                throw new ArgumentOutOfRangeException(nameof(body), $"SSTP packet of {length} bytes exceeds the 4095-byte limit.");
             byte[] packet = new byte[length];
             packet[0] = SstpConstants.Version;
             packet[1] = (byte)(control ? 0x01 : 0x00);
@@ -122,6 +124,8 @@ namespace TqkLibrary.VpnClient.Drivers.Sstp
             byte[] header = await ReadExactlyAsync(4, cancellationToken).ConfigureAwait(false);
             bool isControl = (header[1] & 0x01) != 0;
             int length = ((header[2] & 0x0F) << 8) | header[3];
+            if (length < 4)
+                throw new System.IO.IOException($"SSTP packet header declares length {length}, shorter than the 4-byte header.");
             int bodyLength = length - 4;
             byte[] body = bodyLength > 0 ? await ReadExactlyAsync(bodyLength, cancellationToken).ConfigureAwait(false) : Array.Empty<byte>();
             return (isControl, body);

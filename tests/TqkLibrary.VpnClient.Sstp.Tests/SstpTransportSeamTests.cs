@@ -69,6 +69,26 @@ namespace TqkLibrary.VpnClient.Sstp.Tests
         }
 
         [Fact]
+        public async Task SendData_LargerThan12BitLength_Throws()
+        {
+            var stream = new FakeTlsByteStream();
+            using var transport = new SstpTransport(stream);
+
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => transport.SendDataAsync(new byte[4092]));
+            Assert.Empty(stream.Outbound.ToArray());
+        }
+
+        [Fact]
+        public async Task ReadPacket_LengthShorterThanHeader_Throws()
+        {
+            var stream = new FakeTlsByteStream();
+            stream.EnqueueInbound(new byte[] { SstpConstants.Version, 0x00, 0x00, 0x02, 0xAA, 0xBB });
+            using var transport = new SstpTransport(stream);
+
+            await Assert.ThrowsAsync<System.IO.IOException>(() => transport.ReadPacketAsync());
+        }
+
+        [Fact]
         public async Task ReadPacket_RoundTripsAFramedDataPacket()
         {
             // Frame a data packet with one transport, replay its bytes into a second transport's inbound stream.

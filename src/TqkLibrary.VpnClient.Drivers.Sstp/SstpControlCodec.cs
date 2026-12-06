@@ -18,6 +18,8 @@ namespace TqkLibrary.VpnClient.Drivers.Sstp
             foreach (SstpAttribute attribute in attributes)
             {
                 int length = 4 + attribute.Value.Length; // includes the 4-byte attribute header
+                if (length > 0x0FFF) // 12-bit attribute length field
+                    throw new ArgumentOutOfRangeException(nameof(attributes), $"SSTP attribute of {length} bytes exceeds the 4095-byte limit.");
                 output.Add(0x00);                 // reserved
                 output.Add(attribute.Id);         // attribute id
                 output.Add((byte)(length >> 8));  // length (high)

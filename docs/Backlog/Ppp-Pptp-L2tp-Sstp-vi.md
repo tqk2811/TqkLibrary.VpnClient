@@ -77,9 +77,3 @@
 - Vì sao: với server chỉ có SHA-1, Compound MAC bị từ chối và link không lên. Sửa: đọc bitmask, ưu tiên SHA-256 nếu có, không thì dùng HMAC-SHA1 và SHA-1 cert hash.
 - Ngày ghi: 2026-11-30
 
-### [Thấp] Sstp: không kiểm độ dài 12 bit khi đóng gói hoặc đọc gói
-
-- Vấn đề: `SendPacketAsync` và `SstpControlCodec.BuildBody` cắt `length` vào 12 bit (`& 0x0F`) mà không ném lỗi khi lớn hơn 4095. `ReadPacketAsync` gặp `length < 4` thì `bodyLength` âm nên đọc 0 byte, im lặng lệch khung.
-- Vị trí: `src/TqkLibrary.VpnClient.Drivers.Sstp/SstpTransport.cs:100-106`, `:122-127`; `src/TqkLibrary.VpnClient.Drivers.Sstp/SstpControlCodec.cs:18-26`
-- Vì sao: frame PPP lớn hơn 4091 byte làm hỏng luồng; header lỗi từ server làm lệch khung thay vì báo lỗi. Sửa: ném `ArgumentOutOfRangeException` khi lớn hơn 4095, và `IOException` khi `length < 4`.
-- Ngày ghi: 2026-11-30
